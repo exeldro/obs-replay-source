@@ -30,6 +30,12 @@ void replay_filter_raw_video(void *data, struct video_data *frame)
 	if (!frame || !frame->data[0])
 		return;
 
+	/* video_output delivers a cached frame again for every capture it had to skip, always from the same
+	 * buffer, so only the first delivery carries new content */
+	if (frame->data[0] == filter->last_video_data)
+		return;
+	filter->last_video_data = frame->data[0];
+
 	struct obs_source_frame *output;
 
 	struct obs_source_frame *new_frame = obs_source_frame_create(VIDEO_FORMAT_BGRA, filter->known_width, filter->known_height);
@@ -73,6 +79,13 @@ void replay_filter_offscreen_render(void *data, uint32_t cx, uint32_t cy)
 	UNUSED_PARAMETER(cy);
 	struct replay_filter *filter = data;
 
+	/* This callback runs once for every video mix (a Virtual Camera in Scene mode adds one), but the
+	 * target looks the same in each, so capture only once per frame */
+	const uint64_t frame_time = obs_get_video_frame_time();
+	if (filter->last_capture_time == frame_time)
+		return;
+	filter->last_capture_time = frame_time;
+
 	obs_source_t *target = obs_filter_get_target(filter->src);
 	if (!target) {
 		return;
@@ -115,6 +128,7 @@ void replay_filter_offscreen_render(void *data, uint32_t cx, uint32_t cy)
 			vi.name = obs_source_get_name(filter->src);
 
 			video_output_close(filter->video_output);
+			filter->last_video_data = NULL;
 			video_output_open(&filter->video_output, &vi);
 			video_output_connect(filter->video_output, NULL, replay_filter_raw_video, filter);
 

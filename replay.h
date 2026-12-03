@@ -60,6 +60,8 @@ struct replay_filter {
 	void *threshold_data;
 	uint64_t last_check;
 	size_t target_offset;
+	uint64_t last_capture_time;
+	uint8_t *last_video_data;
 };
 
 void free_audio_packet(struct obs_audio_data *audio);
