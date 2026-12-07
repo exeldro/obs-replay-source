@@ -3095,7 +3095,7 @@ static obs_properties_t *replay_source_properties(void *data)
 	obs_property_list_add_string(prop, "", "");
 	obs_enum_scenes(EnumScenes, prop);
 
-	obs_properties_add_button(props, "replay_button", obs_module_text("LoadReplay"), replay_button);
+	obs_properties_add_button2(props, "replay_button", obs_module_text("LoadReplay"), replay_button, data);
 
 	return props;
 }
